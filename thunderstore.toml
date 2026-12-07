@@ -10,7 +10,7 @@ websiteUrl = "https://github.com/Gyztor/BepisResoniteYourOwnAvatar"
 containsNsfwContent = false
 
 [package.dependencies]
-ResoniteModding-BepisLoader = "1.10.0"
+ResoniteModding-BepisLoader = "1.8.0"
 
 
 [build]
