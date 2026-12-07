@@ -19,7 +19,7 @@ readme = "./README.md"
 outdir = "./bin/build"
 
 [[build.copy]]
-source = "./LICENSE.md"
+source = "./LICENSE"
 target = "/"
 
 
