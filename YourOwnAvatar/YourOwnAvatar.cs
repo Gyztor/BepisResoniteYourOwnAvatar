@@ -4,14 +4,19 @@ using System.Threading.Tasks;
 using FrooxEngine;
 using FrooxEngine.CommonAvatar;
 using HarmonyLib;
-using ResoniteModLoader;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using BepInEx.NET.Common;
+using BepInExResoniteShim;
 using SkyFrost.Base;
 
 namespace YourOwnAvatar;
-
-public class YourOwnAvatar : ResoniteMod
+[ResonitePlugin(PluginMetadata.GUID, PluginMetadata.NAME, PluginMetadata.VERSION, PluginMetadata.AUTHORS, PluginMetadata.REPOSITORY_URL)]
+[BepInDependency(BepInExResoniteShim.PluginMetadata.GUID)]
+public class YourOwnAvatar : BasePlugin
 {
-    internal const string VERSION_CONSTANT = "1.0.0";
+    /*internal const string VERSION_CONSTANT = "1.0.0";
     public override string Name => "YourOwnAvatar";
     public override string Author => "NepuShiro";
     public override string Version => VERSION_CONSTANT;
@@ -30,7 +35,34 @@ public class YourOwnAvatar : ResoniteMod
 
         Harmony harmony = new Harmony("net.NepuShiro.YourOwnAvatar");
         harmony.PatchAll();
-    }
+    }*/
+    internal new static ManualLogSource Log = null!;
+
+    internal static ConfigEntry<bool> EnableYourOwnAvatar;
+    internal static ConfigEntry<bool> RunYourOwnAvatarInUpdates;
+    internal static ConfigEntry<bool> TemplateBlockYourOwnAvatar;
+    internal static ConfigEntry<int> UpdatesOrSecondsYourOwnAvatar;
+
+    public override void Load()
+        {
+            Log = base.Log;
+
+            EnableYourOwnAvatar = Config.Bind("YourOwnAvatar", "Enable YourOwnAvatar", true, new ConfigDescription("Enables the YourOwnAvatar Mod."));
+            RunYourOwnAvatarInUpdates = Config.Bind("YourOwnAvatar", "Run In Updates", true, new ConfigDescription("If true YourOwnAvatar will run in updates, otherwise it will run in seconds."));
+            TemplateBlockYourOwnAvatar = Config.Bind("YourOwnAvatar", "Template Block", false, new ConfigDescription("If true YourOwnAvatar will not load if there are any templates in the world."));
+            UpdatesOrSecondsYourOwnAvatar = Config.Bind("YourOwnAvatar", "Updates Or Seconds", 15, new ConfigDescription("The amount of Updates or Seconds to wait before attempting to spawn the avatar"));
+
+            // Apply Harmony patches
+            try
+            {
+                HarmonyInstance.PatchAll();
+                Log.LogInfo("YourOwnAvatar Loaded!");
+            }
+            catch (System.Exception ex)
+            {
+                Log.LogError($"YourOwnAvatar Failed to load: {ex}");
+            }
+        }
 
     [HarmonyPatch]
     class FunnyPatch
@@ -38,7 +70,7 @@ public class YourOwnAvatar : ResoniteMod
         [HarmonyPrefix, HarmonyPatch(typeof(CommonAvatarBuilder), "SetupAvatarAccessKey")]
         private static bool SetupAvatarAccessKeyPrefix(ref Task __result)
         {
-            if (!_config.GetValue(Enabled)) return true;
+            if (!EnableYourOwnAvatar.Value) return true;
 
             // We completely skip this method, to never create a key, and to not set user.AvatarAccessKey
             __result = Task.CompletedTask;
@@ -48,7 +80,7 @@ public class YourOwnAvatar : ResoniteMod
         [HarmonyPostfix, HarmonyPatch(typeof(UserRoot), "OnStart")]
         public static void UserRootPostfix(UserRoot __instance)
         {
-            if (!_config.GetValue(Enabled)) return;
+            if (!EnableYourOwnAvatar.Value) return;
             // If we're not the active user of the userroot don't run.
             if (__instance.ActiveUser != __instance.World.LocalUser) return;
 
@@ -61,10 +93,10 @@ public class YourOwnAvatar : ResoniteMod
             if (builder == null || !builder.LoadCloudAvatars) return;
 
             // Maybe switch this between RunInUpdates/RunInSeconds to stop edge cases
-            if (_config.GetValue(Runin))
-                builder.RunInUpdates(_config.GetValue(UpdatesOrSeconds), DoThing);
+            if (RunYourOwnAvatarInUpdates.Value)
+                builder.RunInUpdates(UpdatesOrSecondsYourOwnAvatar.Value, DoThing);
             else
-                builder.RunInSeconds(_config.GetValue(UpdatesOrSeconds), DoThing);
+                builder.RunInSeconds(UpdatesOrSecondsYourOwnAvatar.Value, DoThing);
             
             return;
 
@@ -77,7 +109,7 @@ public class YourOwnAvatar : ResoniteMod
 
                     // Try to find if the Avatar we currently have equipped is one of the CustomAvatarTemplates
                     CommonAvatarBuilder.AvatarTemplate template = null;
-                    if (_config.GetValue(TemplateBlock))
+                    if (TemplateBlockYourOwnAvatar.Value)
                     {
                         if (builder.CustomAvatarTemplates.Count > 0) return;
                     }
@@ -119,7 +151,7 @@ public class YourOwnAvatar : ResoniteMod
                         }
                         catch (Exception e)
                         {
-                            Error(e);
+                            Log.LogError($"YourOwnAvatar failed to remove unequiped Avi on load: {e}");
                             cleanup = true;
                         }
 

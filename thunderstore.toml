@@ -1,0 +1,40 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "GyztorMizirath"
+name = "YourOwnAvatar"
+versionNumber = "1.0.0"
+description = "A Bepis Mod Loader mod that makes you Spawn your own avatar."
+websiteUrl = "https://github.com/Gyztor/BepisResoniteYourOwnAvatar"
+containsNsfwContent = false
+
+[package.dependencies]
+ResoniteModding-BepisLoader = "1.10.0"
+
+
+[build]
+icon = "./Icon.png"
+readme = "./README.md"
+outdir = "./bin/build"
+
+[[build.copy]]
+source = "./LICENSE.md"
+target = "/"
+
+
+[[build.copy]]
+source = "./YourOwnAvatar/bin/Release/YourOwnAvatar.dll"
+target = "plugins/YourOwnAvatar/"
+
+[[build.copy]]
+source = "./YourOwnAvatar/bin/Release/YourOwnAvatar.pdb"
+target = "plugins/YourOwnAvatar/"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["resonite"]
+
+[publish.categories]
+resonite = []
+
